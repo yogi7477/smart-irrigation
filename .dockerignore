@@ -1,5 +1,7 @@
 .git
 .gitignore
+.github
+.devcontainer
 .venv
 .pio-venv
 .tools

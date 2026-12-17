@@ -142,6 +142,7 @@ input[type='range'] {
 @layer components {
   .card {
     @apply rounded-3xl border border-line bg-panel shadow-soft dark:shadow-soft-dark;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
   }
 
   .card-pad {
@@ -230,6 +231,225 @@ input[type='range'] {
 
   .surface-inset {
     @apply rounded-2xl border border-line bg-panel-2;
+  }
+}
+
+/* Card lift on hover: a small, plain grow effect on pointer devices only. */
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    transform: translateY(-2px) scale(1.012);
+    box-shadow: 0 2px 4px rgb(15 23 42 / 0.05), 0 18px 40px -16px rgb(15 23 42 / 0.18);
+  }
+
+  .dark .card:hover {
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.35), 0 22px 46px -18px rgb(0 0 0 / 0.7);
+  }
+
+  [role='dialog'] .card:hover {
+    transform: none;
+  }
+}
+
+/* Field view: simple CSS 3D plot with a sprinkler that runs with the pump. */
+.farm-scene-card {
+  overflow: hidden;
+}
+
+.farm-scene {
+  position: relative;
+  height: 320px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgb(236 250 244), rgb(219 241 231));
+}
+
+.dark .farm-scene {
+  background: linear-gradient(180deg, rgb(11 24 26), rgb(13 31 30));
+}
+
+.farm-stage {
+  position: absolute;
+  inset: 0;
+  perspective: 900px;
+  perspective-origin: 50% 40%;
+}
+
+.farm-plot {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 360px;
+  height: 250px;
+  margin-left: -180px;
+  margin-top: -125px;
+  border-radius: 26px;
+  border: 1px solid rgb(120 86 54 / 0.35);
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 22px, transparent 22px 46px),
+    linear-gradient(135deg, #8a6a48, #6d5338 60%, #5c452f);
+  box-shadow: 0 18px 0 #4d3a28, 0 32px 34px rgb(20 40 30 / 0.28);
+  transform: rotateX(58deg) rotateZ(-38deg);
+  transform-style: preserve-3d;
+}
+
+.dark .farm-plot {
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.04) 0 22px, transparent 22px 46px),
+    linear-gradient(135deg, #5f4a34, #4b3a29 60%, #3d2f21);
+  box-shadow: 0 18px 0 #33271b, 0 32px 34px rgb(0 0 0 / 0.45);
+}
+
+.farm-crop {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #6ee7b7, #059669 72%);
+  box-shadow: 7px 4px 0 -3px #047857, -7px 4px 0 -3px #10b981;
+  transform: translateZ(9px);
+  animation: farm-sway 3.8s ease-in-out infinite alternate;
+}
+
+.dark .farm-crop {
+  background: radial-gradient(circle at 35% 30%, #34d399, #047857 72%);
+  box-shadow: 7px 4px 0 -3px #065f46, -7px 4px 0 -3px #059669;
+}
+
+.farm-sprinkler {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.farm-sprinkler-pole {
+  position: absolute;
+  left: -3px;
+  bottom: 0;
+  width: 6px;
+  height: 68px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #64748b, #e2e8f0 45%, #64748b);
+  transform-origin: 50% 100%;
+  transform: rotateX(-90deg);
+}
+
+.farm-sprinkler-pole::after {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: -5px;
+  width: 24px;
+  height: 9px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #cbd5e1, #64748b);
+}
+
+.farm-spray {
+  position: absolute;
+  left: 50%;
+  top: 31%;
+  width: 0;
+  height: 0;
+  animation: farm-spin 9s linear infinite;
+}
+
+.farm-scene[data-active='false'] .farm-spray {
+  display: none;
+}
+
+.farm-spray-arm {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.farm-drop {
+  position: absolute;
+  left: 14px;
+  top: -2.5px;
+  width: 18px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgb(34 211 238 / 0.25), rgb(6 182 212 / 0.9));
+  opacity: 0;
+  animation: farm-spray 1.5s linear infinite;
+}
+
+.farm-drop-2 {
+  animation-delay: 0.5s;
+}
+
+.farm-drop-3 {
+  animation-delay: 1s;
+}
+
+.farm-caption {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--panel) / 0.82);
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgb(var(--muted));
+  backdrop-filter: blur(4px);
+}
+
+@keyframes farm-sway {
+  0% {
+    transform: translateZ(9px) rotate(-4deg);
+  }
+  100% {
+    transform: translateZ(9px) rotate(4deg);
+  }
+}
+
+@keyframes farm-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes farm-spray {
+  0% {
+    transform: translateX(0) scale(0.5);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateX(150px) translateY(26px) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card:hover {
+    transition: none;
+    transform: none;
+  }
+
+  .farm-crop,
+  .farm-spray,
+  .farm-drop {
+    animation: none;
   }
 }
 

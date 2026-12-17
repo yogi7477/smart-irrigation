@@ -20,6 +20,7 @@ import {
 import { api } from '../services/api.js';
 import { useApp } from '../hooks/useApp.jsx';
 import { Badge, Card, EmptyState, InlineAlert, PageIntro } from '../components/Ui.jsx';
+import FarmScene from '../components/FarmScene.jsx';
 import { formatNumber, formatShortDuration, nextRunForSchedule } from '../services/format.js';
 
 function greeting() {
@@ -462,6 +463,10 @@ export default function FarmerHome() {
             </Link>
           </div>
         </Card>
+      </div>
+
+      <div className="mt-5">
+        <FarmScene active={pumpOn} connected={connected} />
       </div>
     </div>
   );

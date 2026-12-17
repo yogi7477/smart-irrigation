@@ -45,6 +45,7 @@ The ESP32 owns pump-critical safety. The desktop app configures, monitors, recor
 - Farmer pages (5, plain wording): My Farm, My Lands, Watering, Alerts, and Help.
 - Light and dark themes, responsive sidebar layout, interactive live and historical charts, status badges, simulation banner, and toast notifications.
 - Subtle ambient background: three low-opacity slow-drifting color orbs behind the app, disabled under `prefers-reduced-motion`.
+- Plain motion: cards lift and grow slightly on hover (pointer devices only). The admin Dashboard and farmer My Farm pages show a simple CSS 3D field view with a sprinkler that spins and sprays while the pump is on. All motion stops under `prefers-reduced-motion`.
 - Soil calibration wizard: record dry-soil and wet-soil raw ADC references, preview the conversion, apply or clear. No universal calibration values are hardcoded.
 
 ## Project structure
@@ -54,6 +55,8 @@ smart-irrigation/
   README.md
   .env.example
   Dockerfile, .dockerignore, render.yaml   free Render + Neon deployment
+  .devcontainer/         GitHub Codespaces setup (cloud runner inside GitHub)
+  .github/workflows/     GitHub Actions CI (tests and build on GitHub runners)
   firmware/
     platformio.ini
     include/       config.h, types.h, protocol.h, safety.h, sensors.h, store.h, ble_comms.h, config_validate.h
@@ -88,6 +91,7 @@ smart-irrigation/
   scripts/
     setup_windows.ps1       install dependencies and build frontend
     run_app.ps1             start backend + serve built app on 127.0.0.1:8000
+    run_cloud.sh            start backend for a cloud container or Codespace
     flash_firmware.ps1      build firmware, optionally upload (-Port COM5)
     smoke_test_api.py       live simulation smoke check against a running backend
   tests/                   pytest suites (protocol, services, transports, simulation engine, REST API)
@@ -95,6 +99,7 @@ smart-irrigation/
   backups/                 backups made before larger changes (not part of the app)
   docs/
     ARCHITECTURE.md, WIRING.md, HARDWARE_CHECKLIST.md, TROUBLESHOOTING.md, DEPLOYMENT.md
+  wokwi/                   3D wiring diagram for the Wokwi web simulator (diagram.json, sketch.ino, libraries.txt, README.md)
 ```
 
 `backend/data/irrigation.db` is created on first backend start; the database folder is ignored for version control.
@@ -266,6 +271,36 @@ Simulation lets you exercise every screen and safety rule without an ESP32. Simu
 5. To switch back to USB, connect the serial port and confirm closing the BLE session. Unexpected disconnects trigger automatic reconnects with backoff; explicit Disconnect stops reconnecting.
 6. Keep the pump supply disconnected during initial BLE bring-up.
 
+## Run in GitHub (Codespaces and Actions)
+
+GitHub can store the project and run it on GitHub's own machines. You do not need to install Python or Node on your PC for this.
+
+- **GitHub Actions** (`.github/workflows/ci.yml`): on every push, GitHub runners install the backend and frontend, run the backend tests, build the frontend, and check `wokwi/diagram.json`. Open the **Actions** tab of the repository to see the results.
+- **GitHub Codespaces** (`.devcontainer/`): a cloud computer in your browser. It sets up the project, builds the frontend, starts the app on port 8000, and forwards the app link.
+
+Steps:
+
+1. Create an empty repository named `smart-irrigation` at <https://github.com/new>. Private is fine. Do not add a README or `.gitignore`.
+2. Push this project from the project folder. Replace `YOUR_USERNAME` with your GitHub user name:
+
+```bash
+cd /d/DTI/smart-irrigation
+git remote add origin https://github.com/YOUR_USERNAME/smart-irrigation.git
+git push -u origin main
+```
+
+Git opens a sign-in window the first time. After the push, GitHub runs the checks in the **Actions** tab.
+
+3. On the repository page, click **Code** → **Codespaces** → **Create codespace on main**. The first setup takes a few minutes. When the Codespace opens, the app starts by itself. Open the **Ports** tab and click the link for port 8000.
+4. To let other people open the link without a GitHub sign-in, right-click port 8000 in **Ports** → **Port Visibility** → **Public**, then copy the forwarded address. Show that address or a screenshot in your report.
+
+Notes:
+
+- Codespaces uses the free monthly quota of your GitHub account. A Codespace stops after 30 minutes without use; open it again to restart the app.
+- Data is stored in a SQLite file inside the Codespace. It stays while the Codespace exists and is lost when the Codespace is deleted.
+- GitHub Pages cannot run the Python backend. Use Codespaces, or Render + Neon below for a free link that stays online.
+- USB Serial and Bluetooth still need the local app.
+
 ## Free public website (Render + Neon)
 
 The app can run as a free public HTTPS website on Render with a free Neon PostgreSQL database. This keeps all pages, accounts, farm lands, alerts, reports, CSV exports, and the simulation. Accounts and farm lands are stored in Neon, so they stay when the free Render service sleeps.
@@ -309,6 +344,10 @@ Firmware source files:
 - `firmware/include/config.h`, `types.h`, `protocol.h`, `safety.h`, `sensors.h`, `store.h`, `ble_comms.h`, `config_validate.h`
 - `firmware/src/main.cpp`, `protocol.cpp`, `safety.cpp`, `sensors.cpp`, `store.cpp`, `ble_comms.cpp`, `config_validate.cpp`
 
+## Wokwi 3D diagram
+
+The `wokwi/` folder has a Wokwi diagram with the ESP32 and the Plan A parts: soil potentiometer on GPIO34, DHT22 on GPIO27, float switch on GPIO26, rain switch on GPIO25, and a pump LED on GPIO33. See [`wokwi/README.md`](wokwi/README.md) to paste the files into the Wokwi web page and run the model. The rain switch starts on the left (no rain); slide it to the right for rain. Hold the float button, or hold the **F** key, to show that water is available.
+
 ## Tests
 
 Automated backend tests (50 tests):
@@ -348,6 +387,11 @@ Observed during development on this Windows machine:
 - PostgreSQL path check against a temporary local PostgreSQL server: **passed**. The app normalized the URL to `postgresql+psycopg://`, created tables, seeded the admin, registered a farmer, added a farm land, ran the simulation, used analytics/notifications/CSV, and kept the farmer account and land after an app restart. A live Render + Neon deploy was **not** run here because it needs your own accounts.
 - Browser preview after the changes (production build served by the backend with a temporary database): login page rendered; farmer account creation/sign-in worked; farmer home, My Lands (added and displayed a land with crop, area, location, soil, water source, planting date, and notes), and Watering (manual start and stop with simulation active, automatic mode restored) were checked; admin sign-in worked; admin Farm Lands showed the farmer owner; Settings and Analytics loaded while signed in; no new console errors were seen after the successful sign-ins (two earlier 401s were from a failed sign-in before the account existed). The ambient layer and slow drift animation were not judged from still screenshots.
 - Backup taken before these changes: `backups/pre-farmer-admin-backup-20261217-115601.zip` (previous source files, without local secrets or build output).
+- Animation backup: `backups/pre-animation-backup-20261217-174705.zip` keeps the source before the card hover and 3D field view changes.
+- After the animation change: backend pytest **50 passed, 1 warning**; frontend build **passed**; Apps Script ZIP rebuilt with 145 files and includes `FarmScene.jsx`, the `wokwi/` files, `.devcontainer/`, and `.github/workflows/ci.yml`. The hover and field animations were **not** viewed in a browser during this check.
+- Wokwi diagram: `wokwi-cli` 0.29.1 `lint` reported **0 errors, 0 warnings, 1 info** (the info only says `wokwi-esp32-devkit-v1` is an undocumented part type). The Wokwi demo sketch compiled with PlatformIO for `esp32dev`: **SUCCESS**, RAM 6.6%, Flash 21.1%. The live Wokwi web simulation was **not** run here because it needs a Wokwi sign-in.
+- Cloud start script: `scripts/run_cloud.sh` started the backend on `0.0.0.0:8011` with a temporary SQLite database and `/api/health` returned `{"status":"ok"}`. The temporary server was stopped and the temporary database was removed.
+- GitHub runner setup: `.devcontainer/` (Codespaces) and `.github/workflows/ci.yml` (Actions) were checked locally as valid JSON/YAML. A live Codespace and a live GitHub Actions run were **not** run here because they need the project pushed to the user's GitHub account.
 - Google Apps Script upload: the upload ZIP in `apps-script/` was rebuilt with the new files and validated locally. A live upload/deploy to Google was not run because it needs the user's Google account login.
 - Firmware build: **passed** with `.pio-venv\Scripts\platformio.exe run -d firmware` using `espressif32@6.10.0` (PlatformIO 6.2.0). Output: `SUCCESS`, RAM 26.6% (87,108 / 327,680 bytes), Flash 37.8% (1,189,777 / 3,145,728 bytes). The image is at `firmware/.pio/build/esp32dev/firmware.bin`. PlatformIO resolved `DHT sensor library@1.4.7`, `Adafruit Unified Sensor@1.2.0`, `ArduinoJson@7.4.3`, and `ESP32 BLE Arduino@2.0.0`. The first build took 980.8 s because it downloaded the toolchain and framework.
 - Real hardware: **not tested.** No COM port was visible to Windows during this work, so firmware upload, USB Serial communication, BLE communication, sensor readings, calibration on real soil, relay switching, and pump operation with a physical ESP32 were not performed.

@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "author": "Smart Irrigation",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": 40,
+      "left": 40,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "soilLabel",
+      "top": -155,
+      "left": 360,
+      "attrs": { "text": "Soil moisture (low = dry)" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "soil",
+      "top": -120,
+      "left": 380,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht",
+      "top": -120,
+      "left": 40,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "floatSw",
+      "top": 330,
+      "left": 430,
+      "attrs": {
+        "color": "blue",
+        "label": "Float switch (hold F or Ctrl-click = water OK)",
+        "key": "F",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "rainSw",
+      "top": 330,
+      "left": 220,
+      "attrs": { "bounce": "0" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "rainLabel",
+      "top": 385,
+      "left": 185,
+      "attrs": { "text": "Rain (right = rain)" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 150,
+      "left": 520,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "pumpLed",
+      "top": 100,
+      "left": 540,
+      "attrs": { "color": "green", "label": "Pump relay" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "soil:VCC", "esp:3V3", "red", [] ],
+    [ "soil:GND", "esp:GND.1", "black", [] ],
+    [ "soil:SIG", "esp:D34", "yellow", [] ],
+    [ "dht:VCC", "esp:3V3", "red", [] ],
+    [ "dht:GND", "esp:GND.1", "black", [] ],
+    [ "dht:SDA", "esp:D27", "green", [] ],
+    [ "floatSw:1.l", "esp:D26", "blue", [] ],
+    [ "floatSw:2.r", "esp:GND.1", "black", [] ],
+    [ "rainSw:2", "esp:D25", "cyan", [] ],
+    [ "rainSw:3", "esp:GND.1", "black", [] ],
+    [ "esp:3V3", "r1:1", "red", [] ],
+    [ "r1:2", "pumpLed:A", "green", [] ],
+    [ "pumpLed:C", "esp:D33", "orange", [] ]
+  ],
+  "dependencies": {}
+}

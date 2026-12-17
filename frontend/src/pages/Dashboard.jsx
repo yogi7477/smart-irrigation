@@ -30,6 +30,7 @@ import StatCard from '../dashboard/StatCard.jsx';
 import SoilGauge from '../dashboard/SoilGauge.jsx';
 import SafetyPanel from '../dashboard/SafetyPanel.jsx';
 import LineChart from '../charts/LineChart.jsx';
+import FarmScene from '../components/FarmScene.jsx';
 import { CHART_COLORS } from '../charts/ChartSetup.js';
 
 const MODE_TONES = { auto: 'success', manual: 'warning', scheduled: 'info' };
@@ -592,6 +593,10 @@ export default function Dashboard() {
             />
           )}
         </Card>
+      </div>
+
+      <div className="mt-5">
+        <FarmScene active={connected && Boolean(pump?.on)} connected={connected} />
       </div>
     </div>
   );
