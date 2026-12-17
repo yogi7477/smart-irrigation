@@ -1,0 +1,11 @@
+# Runtime dependencies for the Smart Irrigation backend (Python 3.11+).
+# Install into a virtual environment: python -m pip install -r backend/requirements.txt
+fastapi==0.168.1
+uvicorn==0.57.0
+websockets==17.4
+pyserial==3.5
+bleak==1.1.1
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.10
+pydantic==2.14.4
+python-dotenv==1.2.4

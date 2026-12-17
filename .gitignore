@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+backend/data/*.db
+backend/data/*.db-*
+backend/data/*.sqlite*
+!backend/data/.gitkeep
+
+# Node
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# PlatformIO
+firmware/.pio/
+firmware/.vscode/.browse.c_cpp.db*
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local tool installs used by setup scripts
+.tools/
+.pio-venv/
+
+# Local backups
+backups/
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

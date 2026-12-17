@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upload Smart Irrigation Project to Drive</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --brand: #0d9488;
+      --brand-dark: #0f766e;
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+      --err-bg: #fee2e2;
+      --err-ink: #991b1b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1220;
+        --card: #111c2e;
+        --ink: #e2e8f0;
+        --muted: #94a3b8;
+        --line: #334155;
+        --ok-bg: #123524;
+        --ok-ink: #86efac;
+        --err-bg: #3b1313;
+        --err-ink: #fca5a5;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.5;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 32px 16px;
+    }
+    main {
+      width: 100%;
+      max-width: 600px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brand);
+    }
+    h1 { margin: 0 0 10px; font-size: 24px; line-height: 1.25; }
+    p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+    .drop {
+      display: block;
+      border: 2px dashed var(--line);
+      border-radius: 14px;
+      padding: 22px 16px;
+      text-align: center;
+      margin: 18px 0;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .drop:hover, .drop.has-file { border-color: var(--brand); background: rgba(13, 148, 136, 0.06); }
+    .drop strong { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
+    .drop span { color: var(--muted); font-size: 13px; }
+    input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .file-name { margin: -6px 0 16px; font-size: 13px; color: var(--ink); word-break: break-all; }
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--brand);
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: var(--brand-dark); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status { margin-top: 16px; padding: 12px 14px; border-radius: 12px; font-size: 13px; display: none; }
+    .status.info { display: block; background: rgba(13, 148, 136, 0.1); color: var(--ink); }
+    .status.ok { display: block; background: var(--ok-bg); color: var(--ok-ink); }
+    .status.err { display: block; background: var(--err-bg); color: var(--err-ink); }
+    .link {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 14px;
+      text-decoration: none;
+    }
+    .notes { margin: 20px 0 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+    .notes p { margin: 0 0 6px; font-size: 12px; }
+    .notes p:last-child { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Smart Irrigation System</p>
+    <h1>Upload project files to Google Drive</h1>
+    <p>
+      Select <strong>smart-irrigation-upload.zip</strong> from the <code>apps-script</code> folder.
+      The script creates a new folder in your Google Drive and writes every file into it, keeping
+      the project folders.
+    </p>
+
+    <label class="drop" id="drop" for="zipInput">
+      <strong id="pickTitle">Choose the project ZIP</strong>
+      <span id="pickHint">Only .zip files from this project are accepted</span>
+      <input id="zipInput" type="file" accept=".zip,application/zip">
+    </label>
+    <p class="file-name" id="fileName">No file selected.</p>
+    <button id="uploadBtn" type="button" disabled>Upload to Google Drive</button>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+
+    <div class="notes">
+      <p>The uploader skips <code>.env</code>, OS junk files, and __MACOSX entries.</p>
+      <p>It never deletes or replaces files you already have in Drive. Each upload makes a new folder.</p>
+      <p>Large files may take a few seconds. Keep this page open until the Drive link appears.</p>
+    </div>
+  </main>
+
+  <script>
+    var input = document.getElementById('zipInput');
+    var drop = document.getElementById('drop');
+    var fileNameEl = document.getElementById('fileName');
+    var pickTitle = document.getElementById('pickTitle');
+    var uploadBtn = document.getElementById('uploadBtn');
+    var statusEl = document.getElementById('status');
+    var selectedFile = null;
+
+    function setStatus(kind, text) {
+      statusEl.className = 'status ' + kind;
+      statusEl.textContent = text;
+    }
+
+    function clearStatus() {
+      statusEl.className = 'status';
+      statusEl.textContent = '';
+    }
+
+    function setBusy(busy) {
+      uploadBtn.disabled = busy || !selectedFile;
+      uploadBtn.textContent = busy ? 'Uploading and unzipping...' : 'Upload to Google Drive';
+      input.disabled = busy;
+    }
+
+    input.addEventListener('change', function () {
+      clearStatus();
+      selectedFile = input.files && input.files.length ? input.files[0] : null;
+      if (!selectedFile) {
+        fileNameEl.textContent = 'No file selected.';
+        pickTitle.textContent = 'Choose the project ZIP';
+        drop.classList.remove('has-file');
+        setBusy(false);
+        return;
+      }
+      if (!/\.zip$/i.test(selectedFile.name)) {
+        selectedFile = null;
+        input.value = '';
+        fileNameEl.textContent = 'No file selected.';
+        drop.classList.remove('has-file');
+        setBusy(false);
+        setStatus('err', 'Select a .zip file, for example smart-irrigation-upload.zip.');
+        return;
+      }
+      fileNameEl.textContent = 'Selected: ' + selectedFile.name + ' (' + Math.max(1, Math.round(selectedFile.size / 1024)) + ' KB)';
+      pickTitle.textContent = 'Choose a different ZIP';
+      drop.classList.add('has-file');
+      setBusy(false);
+    });
+
+    function showResult(result) {
+      setBusy(false);
+      statusEl.className = 'status ok';
+      statusEl.textContent = '';
+
+      var summary = document.createElement('div');
+      summary.textContent =
+        'Uploaded ' + result.fileCount + ' files in ' + result.folderCount +
+        ' new folders to Drive folder "' + result.folderName + '".';
+      statusEl.appendChild(summary);
+
+      if (result.skipped && result.skipped.length) {
+        var skipped = document.createElement('div');
+        skipped.style.marginTop = '6px';
+        skipped.textContent = 'Skipped for safety: ' + result.skipped.join(', ');
+        statusEl.appendChild(skipped);
+      }
+
+      var link = document.createElement('a');
+      link.className = 'link';
+      link.href = result.folderUrl;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = 'Open folder in Google Drive';
+      statusEl.appendChild(link);
+    }
+
+    function showError(error) {
+      setBusy(false);
+      var message = error && error.message ? error.message : String(error);
+      setStatus('err', 'Upload failed: ' + message);
+    }
+
+    uploadBtn.addEventListener('click', function () {
+      if (!selectedFile) return;
+      if (selectedFile.size > 45 * 1024 * 1024) {
+        setStatus('err', 'This ZIP is larger than 45 MB. Use apps-script/smart-irrigation-upload.zip instead.');
+        return;
+      }
+      clearStatus();
+      setBusy(true);
+      setStatus('info', 'Reading the ZIP and sending it to Google Drive...');
+
+      var reader = new FileReader();
+      reader.onerror = function () {
+        showError(new Error('The browser could not read the selected file.'));
+      };
+      reader.onload = function () {
+        var dataUrl = String(reader.result || '');
+        var comma = dataUrl.indexOf(',');
+        var base64 = comma === -1 ? dataUrl : dataUrl.slice(comma + 1);
+        google.script.run
+          .withSuccessHandler(showResult)
+          .withFailureHandler(showError)
+          .uploadProjectZip(base64, selectedFile.name);
+      };
+      reader.readAsDataURL(selectedFile);
+    });
+  </script>
+</body>
+</html>
